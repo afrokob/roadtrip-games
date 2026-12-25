@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Yummy Lunchbox">
+<meta name="theme-color" content="#FFE6C4">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
 <title>Yummy Lunchbox</title>
+<meta name="claude:search" content="A cozy pass-and-play food puzzle for four players sharing one iPad. Players take turns dragging cute bento pieces from a conveyor belt into a 6 by 6 wooden tray, clearing full rows and matching foods for a Mega Bite. No timers, big touch targets, warm cartoon art, music and sound switches. Similar to block puzzle games.">
 <style>
 /* ============================================================
    Yummy Lunchbox — styles
@@ -41,7 +46,9 @@ img.art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:n
   padding:calc(8px + var(--safe-t)) calc(12px + var(--safe-r)) calc(8px + var(--safe-b)) calc(12px + var(--safe-l));gap:8px;}
 
 /* ---------- Top bar ---------- */
-.topbar{display:flex;align-items:center;gap:10px;flex:0 0 auto;min-height:64px;}
+#app{opacity:0;transition:opacity .3s;}
+#app.ready{opacity:1;}
+.topbar{display:flex;align-items:center;gap:10px;flex:0 0 auto;min-height:72px;}
 .brand{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
 .brand .logo{width:56px;height:56px;}
 .brand h1{margin:0;font-size:30px;line-height:1;letter-spacing:.5px;color:#C9552E;
@@ -51,7 +58,7 @@ img.art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:n
 .scorebox{display:flex;align-items:center;gap:10px;background:var(--paper);border:3px solid var(--wood-l);
   border-radius:20px;padding:4px 14px 4px 8px;box-shadow:0 4px 0 rgba(138,82,38,.18);min-height:60px;}
 .scorebox .ico{width:44px;height:44px;}
-.scorebox .lbl{font-size:12px;color:var(--ink-soft);line-height:1;}
+.scorebox .lbl{white-space:nowrap;font-size:12px;color:var(--ink-soft);line-height:1;}
 .scorebox .val{font-size:30px;font-weight:bold;line-height:1.05;color:#C9552E;font-variant-numeric:tabular-nums;}
 .scorebox .sub{font-size:12px;color:var(--ink-soft);white-space:nowrap;}
 
@@ -70,11 +77,15 @@ img.art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:n
   border-right:3px solid var(--pc);border-bottom:3px solid var(--pc);transform:translateX(-50%) rotate(45deg);}
 
 .tools{display:flex;gap:8px;flex:0 0 auto;}
-.tool{width:64px;height:64px;border-radius:20px;background:var(--paper);border:3px solid var(--wood-l);
-  box-shadow:0 4px 0 rgba(138,82,38,.25);display:flex;align-items:center;justify-content:center;position:relative;}
+.tool{width:72px;height:72px;border-radius:20px;background:var(--paper);border:3px solid var(--wood-l);
+  box-shadow:0 4px 0 rgba(138,82,38,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;}
+.tool b{font-size:12px;line-height:1;color:var(--ink);}
 .tool:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(138,82,38,.25);}
 .tool .ico{width:40px;height:40px;}
-.tool.muted{background:#F1E3D0;}
+.tool.off{background:#E9DBC6;}
+.tool.off .ico{filter:grayscale(1);opacity:.45;}
+.tool.off b{color:var(--ink-soft);}
+.tool.off::after{content:"";position:absolute;left:12px;right:12px;top:26px;height:6px;border-radius:3px;background:#D9503A;border:1px solid #fff;transform:rotate(-38deg);}
 
 /* ---------- Stage ---------- */
 .stage{flex:1 1 auto;min-height:0;display:grid;gap:12px;}
@@ -98,15 +109,15 @@ img.art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:n
   .actions{grid-column:2;}
 }
 
+@media (max-width:840px){ .scorebox .sub{display:none;} }
+@media (max-width:800px){ .brand small,.scorebox .sub{display:none;} .brand h1{font-size:25px;} .brand .logo{width:48px;height:48px;} }
+
 /* ---------- Bento board ---------- */
-.bento{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh);
-  border-radius:7%;
-  background:
-    repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 3px, transparent 3px 14px, rgba(90,40,10,.06) 14px 17px, transparent 17px 30px),
-    linear-gradient(145deg,#D8955A 0%,#C07C42 45%,#A9652F 100%);
-  box-shadow:0 10px 0 #7A4720, 0 16px 30px rgba(110,60,20,.28), inset 0 3px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(90,40,10,.25);
-  padding:3.2%;}
-.bento::before{content:"";position:absolute;inset:1.2%;border-radius:6%;border:2px dashed rgba(255,236,205,.45);pointer-events:none;}
+.bento{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh);padding:5.5% 4.7% 5%;}
+/* bento_frame.png as a 9-slice border: slim sides, so the 36 cells stay as big as possible */
+.bento .frame{position:absolute;inset:-2.6cqmin;border:9cqmin solid transparent;border-image:url("./assets/ui/bento_frame.png") 96 / 9cqmin stretch;pointer-events:none;filter:drop-shadow(0 8px 8px rgba(110,60,20,.3));z-index:2;}
+.bento .grid{z-index:1;}
+.bento::before{content:"";position:absolute;inset:2.5%;background:#7A4720;border-radius:4%;}
 .grid{position:relative;width:100%;height:100%;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);
   gap:1.1%;padding:1.1%;border-radius:5%;
   background:linear-gradient(160deg,#8E5526,#7A4720);
@@ -205,6 +216,9 @@ img.art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:n
 .spark{position:absolute;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);animation:spark .6s ease-out forwards;}
 @keyframes spark{0%{opacity:1;transform:translate(-50%,-50%) scale(1);}100%{opacity:0;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) scale(.2);}}
 
+.burst{position:absolute;transform:translate(-50%,-50%);animation:burst 1.1s cubic-bezier(.2,1.2,.4,1) forwards;}
+@keyframes burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.15) rotate(-25deg);}25%{opacity:1;}70%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(6deg);}100%{opacity:0;transform:translate(-50%,-50%) scale(1.35) rotate(12deg);}}
+
 /* ---------- Overlays ---------- */
 .overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
   background:rgba(90,50,20,.38);padding:20px;}
@@ -246,15 +260,17 @@ img.art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:n
       <div class="sub" id="lunchboxNo">Lunchbox #1</div>
     </div>
     <div class="tools">
-      <button class="tool" id="btnMute" aria-label="Mute sound"><span class="ico" id="muteIco"></span></button>
-      <button class="tool" id="btnReset" aria-label="Reset game"><span class="ico" id="resetIco"></span></button>
+      <button class="tool" id="btnMusic" aria-label="Music" aria-pressed="true"><span class="ico"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 74 V24 L82 14 V64" fill="none" stroke="#5A3A22" stroke-width="15" stroke-linejoin="round"/><path d="M36 74 V24 L82 14 V64" fill="none" stroke="#D9A05E" stroke-width="8" stroke-linejoin="round"/><ellipse cx="25" cy="76" rx="15" ry="12" fill="#D9A05E" stroke="#5A3A22" stroke-width="4"/><ellipse cx="71" cy="66" rx="15" ry="12" fill="#D9A05E" stroke="#5A3A22" stroke-width="4"/></svg></span><b>Music</b></button>
+      <button class="tool" id="btnSfx" aria-label="Sound effects" aria-pressed="true"><span class="ico" data-art="ui:sound"></span><b>Sounds</b></button>
+      <button class="tool" id="btnReset" aria-label="Start a new game"><span class="ico" id="resetIco"></span><b>New</b></button>
     </div>
   </header>
   <div class="players" id="players"></div>
 
   <main class="stage">
     <section class="boardArea">
-      <div class="bento" data-art-bg="ui:grid_frame">
+      <div class="bento">
+        <div class="frame"></div>
         <div class="grid" id="grid" aria-label="Bento tray"></div>
       </div>
     </section>
@@ -473,6 +489,14 @@ const Art = (() => {
     return f ? f() : "";
   }
 
+  // Art id -> file in assets/. The hand-drawn SVGs above only show if a file fails to load.
+  const FILE = {
+    "ui:jeric": "ui/token_jeric", "ui:jeanine": "ui/token_jeanine", "ui:mummy": "ui/token_mummy", "ui:daddy": "ui/token_daddy",
+    "ui:sound": "ui/icon_mute", "ui:mute_on": "ui/icon_mute", "ui:mute_off": "ui/icon_mute", "ui:reset": "ui/icon_reset", "ui:pass": "ui/icon_next_turn",
+    "ui:frame": "ui/bento_frame", "ui:star": "special/golden_star", "ui:logo": "food/onigiri", "special:confetti_fx": "special/confetti_fx",
+  };
+  const fileFor = (kind, id) => "./assets/" + (FILE[kind + ":" + id] || kind + "/" + id) + ".png";
+
   // Probe optional PNG once per id. Works on file:// (img load/error, no fetch/CORS needed).
   function probe(kind, id) {
     const key = kind + ":" + id;
@@ -481,7 +505,7 @@ const Art = (() => {
       const img = new Image();
       img.onload = () => { pngCache[key] = img.src; res(img.src); upgradeAll(key, img.src); };
       img.onerror = () => { pngCache[key] = null; res(null); };
-      img.src = "./assets/" + kind + "/" + id + ".png";
+      img.src = fileFor(kind, id);
     });
   }
 
@@ -505,116 +529,140 @@ const Art = (() => {
   }
 
   function preloadAll() {
-    Object.keys(LIB).forEach(kind => Object.keys(LIB[kind]).forEach(id => probe(kind, id)));
-    // Optional wooden frame texture
-    const img = new Image();
-    img.onload = () => document.querySelectorAll("[data-art-bg]").forEach(el => {
-      el.style.backgroundImage = 'url("' + img.src + '")'; el.style.backgroundSize = "100% 100%";
-    });
-    img.src = "./assets/ui/grid_frame.png";
+    const ids = [];
+    Object.keys(LIB).forEach(kind => Object.keys(LIB[kind]).forEach(id => ids.push([kind, id])));
+    Object.keys(FILE).forEach(k => ids.push(k.split(":")));
+    return Promise.all(ids.map(([k, id]) => probe(k, id)));
   }
 
   return { markup, paint, preloadAll, svgFor, star };
 })();
 
-/* ---------------- Audio ---------------- */
-const AudioMgr = (() => {
-  const FILES = {
-    place_rice: "./audio/place_rice.mp3",
-    place_crunch: "./audio/place_crunch.mp3",
-    clear_row: "./audio/clear_row.mp3",
-    mega_bite: "./audio/mega_bite.mp3",
-    next_turn: "./audio/next_turn.mp3",
-  };
-  const mp3 = {};      // name -> HTMLAudioElement if loadable
-  const status = {};   // name -> "loading" | "ok" | "missing"
-  let ctx = null, unlocked = false, muted = false;
-  try { muted = localStorage.getItem("yummy-lunchbox-muted") === "1"; } catch (e) {}
+/* ---------------- Audio ----------------
+   Web Audio with every MP3 decoded up front, so sounds start instantly.
+   Music and sound effects have their own switches, remembered between plays.
+   Music loops sample-accurately: MP3 padding is trimmed and the last 60 ms is
+   blended into the first 60 ms, so there is no gap or click at the seam. */
+function createAudio(opts) {
+  const { sfx, music, storeKey, synth: SYNTH = {}, musicLevel = 0.3 } = opts;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const buffers = {}, status = {}, log = [];
+  let ctx = null, musicBus = null, sfxBus = null, musicSrc = null, loopBuf = null, wantMusic = false, fallbackEl = null, duckUntil = 0;
 
-  Object.keys(FILES).forEach(name => {
+  const prefs = { music: true, sfx: true };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem(storeKey) || "{}")); } catch (e) {}
+  const savePrefs = () => { try { localStorage.setItem(storeKey, JSON.stringify(prefs)); } catch (e) {} };
+
+  if (AC) {
+    try {
+      ctx = new AC();
+      musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(ctx.destination);
+      sfxBus = ctx.createGain(); sfxBus.gain.value = prefs.sfx ? 1 : 0; sfxBus.connect(ctx.destination);
+    } catch (e) { ctx = null; }
+  }
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+
+  function makeLoop(buf) {
+    const rate = buf.sampleRate, chans = [], quiet = 0.002;
+    for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+    let a = 0, b = buf.length;
+    const loud = i => chans.some(ch => Math.abs(ch[i]) > quiet);
+    while (a < b && !loud(a)) a++;
+    while (b > a && !loud(b - 1)) b--;
+    const x = Math.floor(rate * 0.06), len = b - a - x;
+    if (len < rate) return buf;
+    const out = ctx.createBuffer(chans.length, len, rate);
+    chans.forEach((ch, c) => {
+      const o = out.getChannelData(c);
+      o.set(ch.subarray(a, a + len));
+      for (let i = 0; i < x; i++) {
+        const t = (i / x) * Math.PI / 2;
+        o[i] = ch[a + i] * Math.sin(t) + ch[a + len + i] * Math.cos(t);
+      }
+    });
+    return out;
+  }
+
+  async function load(name, url) {
     status[name] = "loading";
     try {
-      const a = new Audio();
-      a.preload = "auto";
-      a.addEventListener("canplaythrough", () => { status[name] = "ok"; mp3[name] = a; }, { once: true });
-      a.addEventListener("loadeddata", () => { if (status[name] !== "missing") { status[name] = "ok"; mp3[name] = a; } }, { once: true });
-      a.addEventListener("error", () => { status[name] = "missing"; delete mp3[name]; }, { once: true });
-      a.src = FILES[name];
-      a.load();
-    } catch (e) { status[name] = "missing"; }
+      const data = await (await fetch(url)).arrayBuffer();
+      const buf = await new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); if (p && p.catch) p.catch(no); });
+      if (name === "music") { loopBuf = makeLoop(buf); status.music = "ready"; if (wantMusic) startMusic(); }
+      else { buffers[name] = buf; status[name] = "ready"; }
+    } catch (e) {
+      // Opened straight from disk: fetch is blocked, so fall back to plain audio tags.
+      const el = new Audio(url); el.preload = "auto"; status[name] = "tag";
+      if (name === "music") { el.loop = true; el.volume = musicLevel; fallbackEl = el; if (wantMusic) startMusic(); }
+      else buffers[name] = el;
+    }
+  }
+  if (ctx) { Object.keys(sfx).forEach(n => load(n, sfx[n])); load("music", music); }
+
+  const fadeMusic = (level, secs) => {
+    const g = musicBus.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(level, t + secs);
+  };
+  function startMusic() {
+    wantMusic = true;
+    if (!prefs.music || !ctx) return;
+    if (fallbackEl) { const p = fallbackEl.play(); if (p && p.catch) p.catch(() => {}); return; }
+    if (!loopBuf) return;
+    if (!musicSrc) {
+      musicSrc = ctx.createBufferSource(); musicSrc.buffer = loopBuf; musicSrc.loop = true;
+      musicSrc.connect(musicBus); musicSrc.start();
+    }
+    fadeMusic(musicLevel, 1.2);
+  }
+  function stopMusic() {
+    if (fallbackEl) fallbackEl.pause();
+    if (musicSrc) fadeMusic(0, 0.25);
+  }
+  // Called on every touch: iPadOS only lets sound start (or restart after a call or Siri) from a tap.
+  function unlock() {
+    if (ctx && ctx.state !== "running") { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    if (!wantMusic || (fallbackEl && prefs.music && fallbackEl.paused)) startMusic();
+  }
+  ["pointerdown", "pointerup", "touchend", "click"].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
+  document.addEventListener("visibilitychange", () => {
+    if (!ctx) return;
+    if (document.hidden) { ctx.suspend().catch(() => {}); if (fallbackEl) fallbackEl.pause(); }
+    else { ctx.resume().catch(() => {}); if (wantMusic) startMusic(); }
   });
 
-  function ensureCtx() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) { try { ctx = new AC(); } catch (e) { ctx = null; } }
-    }
-    if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
-    return ctx;
+  function play(name, { duck = false } = {}) {
+    const b = buffers[name];
+    log.push(name + ":" + (b ? "mp3" : "synth")); if (log.length > 60) log.shift();
+    if (!prefs.sfx || !ctx) return;
+    try {
+      if (b instanceof AudioBuffer) {
+        const s = ctx.createBufferSource(); s.buffer = b; s.connect(sfxBus); s.start();
+        if (duck && prefs.music && musicSrc) {
+          const t = ctx.currentTime, g = musicBus.gain;
+          g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+          g.linearRampToValueAtTime(musicLevel * 0.3, t + 0.15);
+          g.setValueAtTime(musicLevel * 0.3, t + b.duration * 0.8);
+          g.linearRampToValueAtTime(musicLevel, t + b.duration + 0.8);
+        }
+      } else if (b) { const a = b.cloneNode(true); const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+      else if (SYNTH[name]) SYNTH[name](ctx, ctx.currentTime + 0.01, sfxBus);
+    } catch (e) {}
   }
-
-  // iPad Safari: must unlock inside a user gesture
-  function unlock() {
-    if (unlocked) return;
-    unlocked = true;
-    const c = ensureCtx();
-    if (c) {
-      try { const b = c.createBuffer(1, 1, 22050); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
-    }
-    Object.values(mp3).forEach(a => {
-      try { a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); else a.muted = false; } catch (e) {}
-    });
-  }
-
-  function tone(freq, t0, dur, type = "sine", gain = 0.25, slideTo = null) {
-    const c = ctx, o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t0);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.05);
-  }
-  function noise(t0, dur, gain = 0.2, freq = 1800, q = 1) {
-    const c = ctx, len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const s = c.createBufferSource(); s.buffer = buf;
-    const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
-    const g = c.createGain(); g.gain.value = gain;
-    s.connect(f).connect(g).connect(c.destination); s.start(t0);
-  }
-
-  const SYNTH = {
-    place_rice() { const t = ctx.currentTime; tone(220, t, 0.16, "sine", 0.35, 110); noise(t, 0.08, 0.08, 600, 0.8); },
-    place_crunch() { const t = ctx.currentTime; noise(t, 0.06, 0.3, 3200, 1.2); noise(t + 0.05, 0.05, 0.22, 2400, 1.2); noise(t + 0.1, 0.06, 0.18, 3800, 1.2); tone(160, t, 0.1, "triangle", 0.15); },
-    clear_row() { const t = ctx.currentTime; [880, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.07, 0.35, "sine", 0.22)); [1760, 2093].forEach((f, i) => tone(f, t + 0.2 + i * 0.06, 0.3, "triangle", 0.08)); },
-    mega_bite() { const t = ctx.currentTime; [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.08, 0.4, "triangle", 0.22)); tone(1568, t + 0.42, 0.6, "sine", 0.18); noise(t + 0.4, 0.25, 0.06, 5000, 0.7); },
-    next_turn() { const t = ctx.currentTime; tone(320, t, 0.07, "square", 0.08, 180); noise(t, 0.04, 0.18, 1200, 2); tone(1319, t + 0.08, 0.7, "sine", 0.2); tone(2637, t + 0.08, 0.4, "sine", 0.05); },
+  return {
+    play, unlock, status, log,
+    musicOn: () => prefs.music, sfxOn: () => prefs.sfx,
+    setMusic(on) { prefs.music = !!on; savePrefs(); if (on) startMusic(); else stopMusic(); },
+    setSfx(on) { prefs.sfx = !!on; savePrefs(); if (sfxBus) sfxBus.gain.value = on ? 1 : 0; },
+    _debug: () => ({ state: ctx && ctx.state, playing: !!musicSrc, level: musicBus && musicBus.gain.value, loop: loopBuf }),
   };
+}
 
-  const log = []; // for testing: which source played
-  function play(name) {
-    log.push(name + ":" + (mp3[name] ? "mp3" : "synth"));
-    if (log.length > 50) log.shift();
-    if (muted) return;
-    if (mp3[name]) {
-      try {
-        const a = mp3[name].cloneNode(true);
-        a.muted = false;
-        const p = a.play();
-        if (p && p.catch) p.catch(() => { synth(name); });
-        return;
-      } catch (e) {}
-    }
-    synth(name);
-  }
-  function synth(name) {
-    if (!ensureCtx() || !SYNTH[name]) return;
-    try { SYNTH[name](); } catch (e) {}
-  }
-  function setMuted(m) { muted = m; try { localStorage.setItem("yummy-lunchbox-muted", m ? "1" : "0"); } catch (e) {} }
-  return { play, unlock, isMuted: () => muted, setMuted, status, log };
-})();
+const AudioMgr = createAudio({
+  storeKey: "yummy-lunchbox-sound",
+  music: "./audio/bgm_lunchbox.mp3",
+  musicLevel: 0.26,
+  sfx: Object.fromEntries(["place_rice", "place_crunch", "clear_row", "mega_bite", "next_turn", "tray_full", "ui_tap"].map(n => [n, "./audio/" + n + ".mp3"])),
+});
 
 /* ---------------- FX ---------------- */
 const FX = (() => {
@@ -652,12 +700,26 @@ const FX = (() => {
       s.addEventListener("animationend", () => s.remove());
     }
   }
-  return { confetti, floater, sparks };
+  // Big confetti ball that pops out of the tray
+  function burst(x, y, size) {
+    const b = document.createElement("div");
+    b.className = "burst"; b.style.left = x + "px"; b.style.top = y + "px"; b.style.width = b.style.height = size + "px";
+    b.innerHTML = Art.markup("special", "confetti_fx");
+    layer().appendChild(b);
+    b.addEventListener("animationend", () => b.remove());
+  }
+  return { confetti, floater, sparks, burst };
 })();
 
 /* ---------------- Pieces ---------------- */
 const FOODS = ["onigiri", "tamago", "octopus_sausage", "broccoli", "salmon_roll", "carrot_star", "ebi_tempura", "strawberry"];
 const SPECIALS = ["golden_onigiri", "mega_tamago", "soy_sauce_panda", "golden_star"];
+const SPECIAL_TIPS = {
+  golden_onigiri: "Golden Onigiri matches any food. Put it next to a pair!",
+  mega_tamago: "Mega Tamago gobbles up its whole row!",
+  soy_sauce_panda: "Soy Sauce Panda nibbles the food touching it!",
+  golden_star: "Golden Star clears everything around it!",
+};
 const SOFT_FOODS = new Set(["onigiri", "tamago", "salmon_roll", "strawberry"]); // rice/soft -> place_rice; others -> crunch
 const SHAPES = [
   { w: 3, c: [[0, 0]] },
@@ -787,13 +849,17 @@ function buildStatic() {
     el.className = "cell"; el.dataset.r = r; el.dataset.c = c;
     grid.appendChild(el); cellEls.push(el);
   }
-  Art.paint($("btnMute").querySelector(".ico"), "ui", AudioMgr.isMuted() ? "mute_on" : "mute_off");
-  $("btnMute").classList.toggle("muted", AudioMgr.isMuted());
+  renderSound();
   Art.paint($("resetIco"), "ui", "reset");
   Art.paint($("passIco"), "ui", "pass");
   document.querySelectorAll("[data-art]").forEach(el => {
     const [k, id] = el.getAttribute("data-art").split(":");
     if (!el.innerHTML) Art.paint(el, k, id);
+  });
+}
+function renderSound() {
+  [["btnMusic", AudioMgr.musicOn()], ["btnSfx", AudioMgr.sfxOn()]].forEach(([id, on]) => {
+    $(id).classList.toggle("off", !on); $(id).setAttribute("aria-pressed", on);
   });
 }
 const cellAt = (r, c) => cellEls[r * N + c];
@@ -878,7 +944,8 @@ function renderHUD() {
   } else {
     $("bannerBig").textContent = cur.name + "'s turn";
     if (Game.selected >= 0 && Game.belt[Game.selected]) {
-      $("bannerSmall").textContent = "Now tap a spot in the tray, or drag it in!";
+      const sel = Game.belt[Game.selected];
+      $("bannerSmall").textContent = sel.special ? SPECIAL_TIPS[sel.specialId] : "Now tap a spot in the tray, or drag it in!";
     } else {
       $("bannerSmall").textContent = "Pick 1 of 3 yummy pieces from the belt.";
     }
@@ -1011,7 +1078,8 @@ async function placePiece(beltIdx, r0, c0) {
       extraClear.push([sr, sc]);
     } else if (piece.specialId === "mega_tamago") {
       // Mega Tamago clears its row if it has 3+ tiles, else itself + neighbours
-      extraClear.push([sr, sc]);
+      const row = Game.grid[sr].map((t, c) => t ? [sr, c] : null).filter(Boolean);
+      (row.length >= 3 ? row : neighbors(sr, sc).concat([[sr, sc]])).forEach(p => extraClear.push(p));
     }
   }
 
@@ -1045,9 +1113,10 @@ async function placePiece(beltIdx, r0, c0) {
     const bonus = 20 + matchCells.length * 3 + (specialMega ? 10 : 0);
     pts += bonus;
     stars += 2;
-    setTimeout(() => AudioMgr.play("mega_bite"), lines ? 250 : 0);
+    setTimeout(() => AudioMgr.play("mega_bite", { duck: true }), lines ? 250 : 0);
     FX.floater("Mega Bite! +" + bonus, ctr.x, ctr.y + (lines ? 50 : 0), "mega");
-    FX.confetti(110);
+    FX.burst(ctr.x, ctr.y, $("grid").offsetWidth * 0.95);
+    FX.confetti(60);
   }
 
   if (toClear.size) {
@@ -1088,8 +1157,9 @@ function trayFull() {
   renderHUD(); renderBelt();
   $("trayFullScore").textContent = "Family Score: " + Game.family + " ★";
   $("trayFullOverlay").hidden = false;
-  AudioMgr.play("mega_bite");
-  FX.confetti(140);
+  AudioMgr.play("tray_full", { duck: true });
+  FX.burst(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * 1.1);
+  FX.confetti(80);
   save();
 }
 
@@ -1155,7 +1225,7 @@ function showHint() {
   if (!best) return;
   renderGrid();
   p.cells.forEach(x => cellAt(best.r + x.r, best.c + x.c).classList.add("hint"));
-  AudioMgr.play("place_rice");
+  AudioMgr.play("ui_tap");
 }
 
 /* ---------------- Input: tap-to-select + tap-to-place, and drag & drop ---------------- */
@@ -1179,7 +1249,7 @@ const Input = (() => {
     const p = Game.belt[i];
     if (!p) return;
     Game.selected = i; // re-tapping keeps it selected (kid friendly)
-    AudioMgr.play("place_rice");
+    AudioMgr.play("ui_tap");
     renderBelt(); renderHUD();
     if (Game.selected >= 0 && !anyPlacement(p)) $("bannerSmall").textContent = "This piece has no room. Try another one!";
   }
@@ -1230,7 +1300,6 @@ const Input = (() => {
   }
 
   function onDown(e) {
-    AudioMgr.unlock();
     if (e.button !== undefined && e.button > 0) return;
     const slot = slotFromEvent(e);
     if (!slot || Game.phase !== "pick") return;
@@ -1311,24 +1380,18 @@ const Input = (() => {
     const c = e.target.closest(".cell");
     if (c) onGridTap(+c.dataset.r, +c.dataset.c);
   });
-  $("grid").addEventListener("pointerdown", () => AudioMgr.unlock());
 
   return { selectSlot };
 })();
 
 /* ---------------- Buttons ---------------- */
-$("btnPass").addEventListener("click", () => { AudioMgr.unlock(); passTurn(); });
-$("btnHint").addEventListener("click", () => { AudioMgr.unlock(); showHint(); });
-$("btnMute").addEventListener("click", () => {
-  AudioMgr.unlock();
-  AudioMgr.setMuted(!AudioMgr.isMuted());
-  $("btnMute").classList.toggle("muted", AudioMgr.isMuted());
-  Art.paint($("muteIco"), "ui", AudioMgr.isMuted() ? "mute_on" : "mute_off");
-  if (!AudioMgr.isMuted()) AudioMgr.play("next_turn");
-});
-$("btnReset").addEventListener("click", () => { AudioMgr.unlock(); $("resetOverlay").hidden = false; });
-$("btnResetNo").addEventListener("click", () => { $("resetOverlay").hidden = true; });
-$("btnResetYes").addEventListener("click", resetGame);
+$("btnPass").addEventListener("click", () => { passTurn(); });
+$("btnHint").addEventListener("click", () => { showHint(); });
+$("btnMusic").addEventListener("click", () => { AudioMgr.setMusic(!AudioMgr.musicOn()); renderSound(); AudioMgr.play("ui_tap"); });
+$("btnSfx").addEventListener("click", () => { AudioMgr.setSfx(!AudioMgr.sfxOn()); renderSound(); AudioMgr.play("ui_tap"); });
+$("btnReset").addEventListener("click", () => { AudioMgr.play("ui_tap"); $("resetOverlay").hidden = false; });
+$("btnResetNo").addEventListener("click", () => { AudioMgr.play("ui_tap"); $("resetOverlay").hidden = true; });
+$("btnResetYes").addEventListener("click", () => { resetGame(); AudioMgr.play("next_turn"); });
 $("btnNewLunchbox").addEventListener("click", newLunchbox);
 
 // Block iPad gestures: pinch zoom, double-tap zoom, long-press callout, scroll
@@ -1336,24 +1399,25 @@ $("btnNewLunchbox").addEventListener("click", newLunchbox);
 document.addEventListener("touchmove", e => { if (e.touches.length >= 1) e.preventDefault(); }, { passive: false });
 document.addEventListener("dblclick", e => e.preventDefault());
 document.addEventListener("contextmenu", e => e.preventDefault());
-document.addEventListener("pointerdown", () => AudioMgr.unlock(), { once: false });
 
 let resizeT = null;
 window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { renderBelt(); }, 120); });
 window.addEventListener("orientationchange", () => setTimeout(() => renderBelt(), 250));
 
 /* ---------------- Boot ---------------- */
-function boot() {
+async function boot() {
+  await Art.preloadAll();
   buildStatic();
-  Art.preloadAll();
   if (!load()) { Game.grid = emptyGrid(); Game.belt = newBelt(); }
   if (!Game.belt || Game.belt.length !== 3) Game.belt = newBelt();
   renderAll();
   if (Game.phase === "trayfull") trayFull();
   // Re-render belt after layout settles (fonts/safe areas)
   requestAnimationFrame(() => renderBelt());
+  $("app").classList.add("ready");
 }
 boot();
+if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 
 // Debug/testing hook (no effect on play)
 window.__lunchbox = { Game, canPlace, anyPlacement, findMatchGroups, fullLines, placePiece, passTurn, trayFull, newLunchbox, resetGame, AudioMgr, Art, makePiece, beltHasMove, findTapPlacement };

@@ -1,0 +1,378 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		818056DBD7E201243206B9C7 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = GameApp.swift;
+			sourceTree = "<group>";
+		};
+		9E81E7B963C71363E2FB3EEF = {
+			isa = PBXGroup;
+			children = (
+				818056DBD7E201243206B9C7,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		8CD6BFEE72E691611C595FE6 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = YummyLunchbox.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		B6473E601D032C7A946F7789 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		F308CABB733FAD24BA763804 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			name = "yummy-lunchbox";
+			path = "../yummy-lunchbox";
+			sourceTree = SOURCE_ROOT;
+		};
+		AA07C8864576FE0A1BB7BD0A = {
+			isa = PBXGroup;
+			children = (
+				B6473E601D032C7A946F7789,
+				F308CABB733FAD24BA763804,
+			);
+			path = YummyLunchbox;
+			sourceTree = "<group>";
+		};
+		24D4C0B675FB4065781A0BE3 = {
+			isa = PBXBuildFile;
+			fileRef = 818056DBD7E201243206B9C7;
+		};
+		2FD4290DCD546DA2D6413D9E = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				24D4C0B675FB4065781A0BE3,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		858259BD4933A96CE812D643 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7D9693D0F116FC82AA752C35 = {
+			isa = PBXBuildFile;
+			fileRef = B6473E601D032C7A946F7789;
+		};
+		F605FFC5A8F7019DB91577A2 = {
+			isa = PBXBuildFile;
+			fileRef = F308CABB733FAD24BA763804;
+		};
+		A88328CDA9D004A032A9D838 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7D9693D0F116FC82AA752C35,
+				F605FFC5A8F7019DB91577A2,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E50488FD4F3552C82BDEA51E = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Yummy Lunchbox";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.family-games";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = sg.afrokob.yummylunchbox;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+		};
+		F5DC12A05A5A431EBDA3A0B5 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Yummy Lunchbox";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.family-games";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = sg.afrokob.yummylunchbox;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+		};
+		3105164C42E54CDBE56F5ED2 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E50488FD4F3552C82BDEA51E,
+				F5DC12A05A5A431EBDA3A0B5,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EA3BE9D6C937A64DC80D8B8A = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3105164C42E54CDBE56F5ED2;
+			buildPhases = (
+				2FD4290DCD546DA2D6413D9E,
+				858259BD4933A96CE812D643,
+				A88328CDA9D004A032A9D838,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = YummyLunchbox;
+			productName = YummyLunchbox;
+			productReference = 8CD6BFEE72E691611C595FE6;
+			productType = "com.apple.product-type.application";
+		};
+		ADCBC684DEA9C4EA7A9816BF = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = ToyMuseum.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		F606F4BB0BC3C668D1C49B33 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		74E23DC29E90A8C2588247B3 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			name = "whispering-toy-museum";
+			path = "../whispering-toy-museum";
+			sourceTree = SOURCE_ROOT;
+		};
+		0AA341560C6FB575299851AE = {
+			isa = PBXGroup;
+			children = (
+				F606F4BB0BC3C668D1C49B33,
+				74E23DC29E90A8C2588247B3,
+			);
+			path = ToyMuseum;
+			sourceTree = "<group>";
+		};
+		5AC2EAA9162015B2DB7B158F = {
+			isa = PBXBuildFile;
+			fileRef = 818056DBD7E201243206B9C7;
+		};
+		2B9C6628ED2A655F0EF8C203 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5AC2EAA9162015B2DB7B158F,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7479FC4EEABE59ED2809C34A = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		29FAA8D8A992490DFE2271BD = {
+			isa = PBXBuildFile;
+			fileRef = F606F4BB0BC3C668D1C49B33;
+		};
+		194831752C750BB702D06844 = {
+			isa = PBXBuildFile;
+			fileRef = 74E23DC29E90A8C2588247B3;
+		};
+		4DBFA6E3E7D94DD381E2F3B6 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				29FAA8D8A992490DFE2271BD,
+				194831752C750BB702D06844,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D494B6341FE213B303E5AE1 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Toy Museum";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.family-games";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = sg.afrokob.toymuseum;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+		};
+		2C5DD75CDB1A00410766A6FF = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Toy Museum";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.family-games";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = sg.afrokob.toymuseum;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+		};
+		57EC1871DF9457CDB3FFF1C2 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6D494B6341FE213B303E5AE1,
+				2C5DD75CDB1A00410766A6FF,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CF24F40285DF699B632633B1 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 57EC1871DF9457CDB3FFF1C2;
+			buildPhases = (
+				2B9C6628ED2A655F0EF8C203,
+				7479FC4EEABE59ED2809C34A,
+				4DBFA6E3E7D94DD381E2F3B6,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ToyMuseum;
+			productName = ToyMuseum;
+			productReference = ADCBC684DEA9C4EA7A9816BF;
+			productType = "com.apple.product-type.application";
+		};
+		D6E4A9B6646C62FC48BAA6DD = {
+			isa = PBXGroup;
+			children = (
+				8CD6BFEE72E691611C595FE6,
+				ADCBC684DEA9C4EA7A9816BF,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		FAD58DE7366495DB4650CFEF = {
+			isa = PBXGroup;
+			children = (
+				9E81E7B963C71363E2FB3EEF,
+				AA07C8864576FE0A1BB7BD0A,
+				0AA341560C6FB575299851AE,
+				D6E4A9B6646C62FC48BAA6DD,
+			);
+			sourceTree = "<group>";
+		};
+		705448489B41BA2B6AA7E6FE = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+			};
+		};
+		5413434DA9BCF0193308942F = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+		};
+		9E69C5AB188AE8FE872E6BEB = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				705448489B41BA2B6AA7E6FE,
+				5413434DA9BCF0193308942F,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		63A9F0EA7BB98050796B649E = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 9E69C5AB188AE8FE872E6BEB;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = FAD58DE7366495DB4650CFEF;
+			productRefGroup = D6E4A9B6646C62FC48BAA6DD;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EA3BE9D6C937A64DC80D8B8A,
+				CF24F40285DF699B632633B1,
+			);
+		};
+	};
+	rootObject = 63A9F0EA7BB98050796B649E;
+}

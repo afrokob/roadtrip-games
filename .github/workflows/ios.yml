@@ -1,0 +1,42 @@
+# Builds both iPad apps on a GitHub Mac, opens each in an iPad simulator and keeps a screenshot.
+# The .ipa files are unsigned: they must be signed with an Apple ID before an iPad will install them.
+name: iPad apps
+on:
+  workflow_dispatch:
+  push:
+    paths: ["ios/**", "yummy-lunchbox/**", "whispering-toy-museum/**", ".github/workflows/ios.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iPad apps
+        run: |
+          mkdir -p out
+          for app in YummyLunchbox ToyMuseum; do
+            xcodebuild -project ios/FamilyGames.xcodeproj -scheme $app -configuration Release \
+              -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+            rm -rf Payload && mkdir Payload
+            cp -R build/Build/Products/Release-iphoneos/$app.app Payload/
+            zip -qry out/$app-unsigned.ipa Payload
+          done
+      - name: Open each app in an iPad simulator
+        run: |
+          id=$(xcrun simctl list devices available | grep iPad | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          for app in YummyLunchbox ToyMuseum; do
+            xcodebuild -project ios/FamilyGames.xcodeproj -scheme $app -configuration Release \
+              -destination "id=$id" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+            path=build/Build/Products/Release-iphonesimulator/$app.app
+            xcrun simctl install "$id" "$path"
+            xcrun simctl launch "$id" "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$path/Info.plist")"
+            sleep 20
+            xcrun simctl io "$id" screenshot out/$app.png
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipad-apps
+          path: out
