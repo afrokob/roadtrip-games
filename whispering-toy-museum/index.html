@@ -672,6 +672,42 @@ svg{display:block;pointer-events:none;}
   .iconBtn{min-width:62px;min-height:62px;}
   #status{min-height:44px;}
 }
+
+/* ---------- iPhone, held upright ---------- */
+@media (orientation:portrait) and (max-width:600px){
+  #topbar{min-height:64px;gap:8px;justify-content:space-between;}
+  .brand{display:none;}
+  .keyholes{padding:4px 8px;gap:4px;flex:1 1 auto;justify-content:center;}
+  .keyhole{width:32px;height:50px;}
+  .iconBtn{min-width:60px;min-height:60px;width:60px;border-radius:17px;}
+  .iconBtn svg,.iconBtn img{width:36px;height:36px;}
+  .iconBtn.off::after{top:21px;}
+  #players{gap:6px;}
+  .player{min-width:0;flex-direction:column;justify-content:center;gap:1px;padding:4px 2px;border-radius:16px;}
+  .player .token{width:36px;height:36px;}
+  .player .pname{font-size:13px;}
+  .player.active .pturn{display:none;}
+  .cat:not(.titleCat){display:none;}
+  .slideArrow{width:44px;height:44px;margin:8px;}
+  .slideArrow svg{width:26px;height:26px;}
+  .shardTray{flex-wrap:nowrap;gap:8px;padding:10px 8px;}
+  .shardTray:has(.bigBtn){flex-wrap:wrap;}
+  .shard{flex:1 1 0;width:auto;min-width:64px;height:84px;}
+  .shardTray .bigBtn{flex:1 0 100%;}
+  #status{min-height:58px;font-size:15px;padding:4px 10px;}
+  #status .bigBtn.small{min-width:130px;font-size:17px;padding:0 14px;}
+  #title .cast .token{width:60px;height:60px;}
+  .panel{padding:18px 16px 20px;}
+  .familyRow{gap:6px;}
+  .familyRow .token{width:46px;height:46px;}
+  .familyRow .keyMini{height:76px;}
+  .familyRow .catMini{width:46px;}
+}
+/* A phone held sideways is too short for the board */
+@media (orientation:landscape) and (max-height:500px){
+  body::after{content:"Turn your phone upright to play";position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;
+    padding:24px;text-align:center;font-size:28px;font-weight:bold;background:#24160d;color:#ffd79a;}
+}
 </style>
 </head>
 <body>

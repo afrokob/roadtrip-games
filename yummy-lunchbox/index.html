@@ -242,6 +242,47 @@ img.art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:n
 .tally .t .st{font-size:18px;color:#C9552E;font-weight:bold;}
 .tally .t.top{border-color:#FFC94D;background:#FFF8DD;}
 .bigscore{font-size:26px;font-weight:bold;color:#C9552E;}
+
+/* ---------- iPhone, held upright ---------- */
+@media (orientation:portrait) and (max-width:600px){
+  .topbar{min-height:60px;gap:8px;}
+  .brand{display:none;}
+  .scorebox{flex:1 1 auto;min-width:0;padding:4px 10px 4px 6px;}
+  .scorebox .ico{width:36px;height:36px;}
+  .tool{width:60px;height:60px;border-radius:17px;}
+  .tool .ico{width:34px;height:34px;}
+  .tool.off::after{top:21px;}
+  .players{gap:6px;}
+  .player{flex-direction:column;gap:1px;padding:3px 2px;border-radius:15px;}
+  .player .tok{width:34px;height:34px;}
+  .player>div:last-child{display:flex;gap:4px;align-items:center;}
+  .player .nm,.player .st{font-size:12px;}
+  .player .st .star{width:12px;height:12px;}
+  .stage{gap:10px;grid-template-rows:auto minmax(0,1fr);}
+  .boardArea{height:min(100vw - 24px, 100dvh - var(--safe-t) - var(--safe-b) - 414px);min-height:250px;}
+  .side{min-height:0;gap:14px;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;}
+  .banner,.belt,.actions{grid-column:1;}
+  .banner{min-height:50px;padding:3px 10px;border-radius:17px;}
+  .banner .tok{width:38px;height:38px;}
+  .banner .big{font-size:19px;}
+  .banner .small{font-size:13px;margin-top:0;}
+  .belt{padding:24px 8px 8px;margin:0 6px;border-radius:20px;}
+  .belt .tag{top:-4px;font-size:12px;}
+  .actions{flex-direction:row;}
+  .btn{min-height:56px;font-size:20px;border-radius:18px;}
+  .btn .ico{width:34px;height:34px;}
+  .btn.hint{flex:0 0 96px;}
+  .card{padding:18px 16px 22px;}
+  .card h2{font-size:32px;}
+  .card .hero{width:110px;height:110px;}
+  .floater{font-size:24px;}
+  .floater.mega{font-size:36px;}
+}
+/* A phone held sideways is too short for the board */
+@media (orientation:landscape) and (max-height:500px){
+  body::after{content:"Turn your phone upright to play";position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;
+    padding:24px;text-align:center;font-size:28px;font-weight:bold;background:#FFE6C4;color:#C9552E;}
+}
 </style>
 </head>
 <body>
@@ -896,9 +937,9 @@ function renderBelt() {
     s.className = "slot"; s.dataset.i = i; s.setAttribute("role", "button");
     if (!p) { s.classList.add("used"); slots.appendChild(s); return; }
     const b = pieceBounds(p);
-    const avail = landscape ? (rect.height / 3 - 26) : (rect.width / 3 - 26);
+    const avail = landscape ? (rect.height / 3 - 26) : Math.min(rect.width / 3 - 26, rect.height - 14);
     const availW = landscape ? (rect.width - 30) : (rect.width / 3 - 26);
-    const px = Math.max(18, Math.floor(Math.min(avail / b.rows, availW / b.cols, 64)));
+    const px = Math.max(14, Math.floor(Math.min(avail / b.rows, availW / b.cols, 64)));
     s.innerHTML = miniHTML(p, px);
     if (Game.selected === i) s.classList.add("selected");
     if (!anyPlacement(p)) s.classList.add("nofit");

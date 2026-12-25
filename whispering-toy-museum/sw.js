@@ -1,6 +1,6 @@
 /* Home Screen (web) version: saves the whole game on first open, then plays with no internet.
    Change VERSION whenever any file changes, so iPads pick up the update. */
-const VERSION = "whispering-toy-museum-1";
+const VERSION = "whispering-toy-museum-2";
 const FILES = [
   "./",
   "index.html",
