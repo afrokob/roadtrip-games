@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Juicy Crate">
+<meta name="theme-color" content="#FFC56B">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<title>Juicy Crate</title>
+<meta name="claude:search" content="A fruit block puzzle. Players drag fruit shapes into an 8 by 8 crate; full rows and columns get squished into juice that fills a glass. Each full glass brings a new flavour, slightly trickier pieces and a blender that clears a small area. Bright fruit art, splashy animation, voice callouts, no timer, works offline.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#FFC56B;
+  font-family:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Hiragino Maru Gothic ProN","Nunito",system-ui,sans-serif;color:#4a1f3d;}
+#safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;}
+#score{position:fixed;pointer-events:none;line-height:1;display:flex;flex-direction:column;justify-content:center;gap:5px;}
+#score b{font-size:var(--big);font-weight:900;font-variant-numeric:tabular-nums;}
+#score span{font-size:var(--small);font-weight:700;opacity:.8;white-space:nowrap;}
+#score.mid{text-align:center;}
+#btns{position:fixed;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:flex-end;}
+#btns button{width:var(--b);height:var(--b);border:0;border-radius:32%;background:#fffaf0;box-shadow:0 4px 0 rgba(74,31,61,.25);padding:0;display:grid;place-items:center;position:relative;}
+#btns button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(74,31,61,.25);}
+#btns svg{width:62%;height:62%;}
+#btns .off svg{opacity:.35;}
+#btns .off::after{content:"";position:absolute;width:74%;height:5px;border-radius:3px;background:#e8263c;transform:rotate(-42deg);}
+.sheet{position:fixed;inset:0;display:grid;place-items:center;background:rgba(40,12,32,.55);padding:20px;}
+.sheet[hidden]{display:none;}
+.card{background:#fffaf0;border-radius:34px;padding:26px 30px 30px;text-align:center;width:min(430px,100%);box-shadow:0 12px 0 rgba(74,31,61,.35);animation:pop .45s cubic-bezier(.2,1.5,.4,1);}
+.card .row{display:flex;justify-content:center;margin-bottom:8px;}
+.card .row img{width:58px;margin:0 -3px;}
+.card .row img:nth-child(odd){transform:rotate(-9deg) translateY(5px);}
+.card h1{font-size:34px;margin:4px 0 6px;line-height:1.1;}
+.card p{font-size:20px;margin:0 0 18px;}
+.card .pts{font-size:58px;font-weight:900;line-height:1.1;color:#e8263c;}
+.card button{display:block;width:100%;min-height:68px;border:0;border-radius:24px;font:inherit;font-size:25px;font-weight:900;color:#fff;background:#e8263c;box-shadow:0 6px 0 #a3122a;margin-top:12px;}
+.card button.alt{background:#ffe3a8;color:#4a1f3d;box-shadow:0 6px 0 #d9ab52;}
+@keyframes pop{from{transform:scale(.6);opacity:0;}}
+</style>
+</head>
+<body>
+<div id="safe"></div>
+<canvas id="cv" aria-label="Fruit crate puzzle"></canvas>
+<div id="score"><b id="pts">0</b><span id="best"></span></div>
+<div id="btns">
+  <button id="bMusic" aria-label="Music"><svg viewBox="0 0 100 100"><path d="M36 74V24L82 14V64" fill="none" stroke="#4a1f3d" stroke-width="10" stroke-linejoin="round"/><ellipse cx="25" cy="76" rx="16" ry="13" fill="#4a1f3d"/><ellipse cx="71" cy="66" rx="16" ry="13" fill="#4a1f3d"/></svg></button>
+  <button id="bSfx" aria-label="Sounds"><svg viewBox="0 0 100 100"><path d="M10 37H28L52 16V84L28 63H10Z" fill="#4a1f3d" stroke="#4a1f3d" stroke-width="6" stroke-linejoin="round"/><path d="M66 34Q78 50 66 66M79 21Q100 50 79 79" fill="none" stroke="#4a1f3d" stroke-width="8" stroke-linecap="round"/></svg></button>
+  <button id="bNew" aria-label="New game"><svg viewBox="0 0 100 100"><path d="M80 36A35 35 0 1 0 85 56" fill="none" stroke="#4a1f3d" stroke-width="11" stroke-linecap="round"/><path d="M87 12V42H57Z" fill="#4a1f3d"/></svg></button>
+</div>
+<div class="sheet" id="over" hidden><div class="card"><div class="row" id="overRow"></div><h1 id="overTitle">The crate is full!</h1><div class="pts" id="overPts">0</div><p id="overSub"></p><button id="again">Play again</button></div></div>
+<div class="sheet" id="ask" hidden><div class="card"><h1>Empty the crate and start again?</h1><button id="askNo">Keep playing</button><button class="alt" id="askYes">New game</button></div></div>
+<script src="./logic.js"></script>
+<script>
+/* ---------------- Audio ----------------
+   Web Audio with every MP3 decoded up front, so sounds start instantly.
+   Music and sound effects have their own switches, remembered between plays.
+   Music loops sample-accurately: MP3 padding is trimmed and the last 60 ms is
+   blended into the first 60 ms, so there is no gap or click at the seam. */
+function createAudio(opts) {
+  const { sfx, music, storeKey, synth: SYNTH = {}, musicLevel = 0.3 } = opts;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const buffers = {}, status = {}, log = [];
+  let ctx = null, musicBus = null, sfxBus = null, musicSrc = null, loopBuf = null, wantMusic = false, fallbackEl = null, duckUntil = 0;
+
+  const prefs = { music: true, sfx: true };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem(storeKey) || "{}")); } catch (e) {}
+  const savePrefs = () => { try { localStorage.setItem(storeKey, JSON.stringify(prefs)); } catch (e) {} };
+
+  if (AC) {
+    try {
+      ctx = new AC();
+      musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(ctx.destination);
+      sfxBus = ctx.createGain(); sfxBus.gain.value = prefs.sfx ? 1 : 0; sfxBus.connect(ctx.destination);
+    } catch (e) { ctx = null; }
+  }
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+
+  function makeLoop(buf) {
+    const rate = buf.sampleRate, chans = [], quiet = 0.002;
+    for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+    let a = 0, b = buf.length;
+    const loud = i => chans.some(ch => Math.abs(ch[i]) > quiet);
+    while (a < b && !loud(a)) a++;
+    while (b > a && !loud(b - 1)) b--;
+    const x = Math.floor(rate * 0.06), len = b - a - x;
+    if (len < rate) return buf;
+    const out = ctx.createBuffer(chans.length, len, rate);
+    chans.forEach((ch, c) => {
+      const o = out.getChannelData(c);
+      o.set(ch.subarray(a, a + len));
+      for (let i = 0; i < x; i++) {
+        const t = (i / x) * Math.PI / 2;
+        o[i] = ch[a + i] * Math.sin(t) + ch[a + len + i] * Math.cos(t);
+      }
+    });
+    return out;
+  }
+
+  async function load(name, url) {
+    status[name] = "loading";
+    try {
+      const data = await (await fetch(url)).arrayBuffer();
+      const buf = await new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); if (p && p.catch) p.catch(no); });
+      if (name === "music") { loopBuf = makeLoop(buf); status.music = "ready"; if (wantMusic) startMusic(); }
+      else { buffers[name] = buf; status[name] = "ready"; }
+    } catch (e) {
+      // Opened straight from disk: fetch is blocked, so fall back to plain audio tags.
+      const el = new Audio(url); el.preload = "auto"; status[name] = "tag";
+      if (name === "music") { el.loop = true; el.volume = musicLevel; fallbackEl = el; if (wantMusic) startMusic(); }
+      else buffers[name] = el;
+    }
+  }
+  if (ctx) { Object.keys(sfx).forEach(n => load(n, sfx[n])); load("music", music); }
+
+  const fadeMusic = (level, secs) => {
+    const g = musicBus.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(level, t + secs);
+  };
+  function startMusic() {
+    wantMusic = true;
+    if (!prefs.music || !ctx) return;
+    if (fallbackEl) { const p = fallbackEl.play(); if (p && p.catch) p.catch(() => {}); return; }
+    if (!loopBuf) return;
+    if (!musicSrc) {
+      musicSrc = ctx.createBufferSource(); musicSrc.buffer = loopBuf; musicSrc.loop = true;
+      musicSrc.connect(musicBus); musicSrc.start();
+    }
+    fadeMusic(musicLevel, 1.2);
+  }
+  function stopMusic() {
+    if (fallbackEl) fallbackEl.pause();
+    if (musicSrc) fadeMusic(0, 0.25);
+  }
+  // Called on every touch: iPadOS only lets sound start (or restart after a call or Siri) from a tap.
+  function unlock() {
+    if (ctx && ctx.state !== "running") { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    if (!wantMusic || (fallbackEl && prefs.music && fallbackEl.paused)) startMusic();
+  }
+  ["pointerdown", "pointerup", "touchend", "click"].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
+  document.addEventListener("visibilitychange", () => {
+    if (!ctx) return;
+    if (document.hidden) { ctx.suspend().catch(() => {}); if (fallbackEl) fallbackEl.pause(); }
+    else { ctx.resume().catch(() => {}); if (wantMusic) startMusic(); }
+  });
+
+  function play(name, { duck = false } = {}) {
+    const b = buffers[name];
+    log.push(name + ":" + (b ? "mp3" : "synth")); if (log.length > 60) log.shift();
+    if (!prefs.sfx || !ctx) return;
+    try {
+      if (b instanceof AudioBuffer) {
+        const s = ctx.createBufferSource(); s.buffer = b; s.connect(sfxBus); s.start();
+        if (duck && prefs.music && musicSrc) {
+          const t = ctx.currentTime, g = musicBus.gain;
+          g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+          g.linearRampToValueAtTime(musicLevel * 0.3, t + 0.15);
+          g.setValueAtTime(musicLevel * 0.3, t + b.duration * 0.8);
+          g.linearRampToValueAtTime(musicLevel, t + b.duration + 0.8);
+        }
+      } else if (b) { const a = b.cloneNode(true); const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+      else if (SYNTH[name]) SYNTH[name](ctx, ctx.currentTime + 0.01, sfxBus);
+    } catch (e) {}
+  }
+  return {
+    play, unlock, status, log,
+    musicOn: () => prefs.music, sfxOn: () => prefs.sfx,
+    setMusic(on) { prefs.music = !!on; savePrefs(); if (on) startMusic(); else stopMusic(); },
+    setSfx(on) { prefs.sfx = !!on; savePrefs(); if (sfxBus) sfxBus.gain.value = on ? 1 : 0; },
+    _debug: () => ({ state: ctx && ctx.state, playing: !!musicSrc, level: musicBus && musicBus.gain.value, loop: loopBuf }),
+  };
+}
+const $ = id => document.getElementById(id);
+const Sound = createAudio({
+  storeKey: "juicy-crate-sound", music: "./audio/music.mp3", musicLevel: 0.2,
+  sfx: Object.fromEntries(["pick", "plop", "nope", "squish1", "squish2", "squish3", "squish4", "squish5", "glass_full", "blender", "over",
+    "voice_yummy", "voice_tasty", "voice_juicy", "voice_delicious", "voice_super_juicy", "voice_fruity", "voice_smoothie", "voice_crate_full", "voice_squeaky"].map(n => [n, "./audio/" + n + ".mp3"])),
+});
+
+/* ---------- Look ---------- */
+const FRUIT = ["strawberry", "orange", "lemon", "kiwi", "blueberry", "grape", "dragonfruit"];
+const JUICE = ["#ff3b52", "#ff9218", "#ffd426", "#8edb2b", "#4f7df0", "#a552e6", "#ff5cb0"];
+const FLAVOUR = [1, 0, 3, 5, 2, 4, 6];                       // juice in the glass, by level
+const SKY = ["#ff9f9f", "#ffc56b", "#ffe26a", "#c3ea78", "#a5c3ff", "#d3a8f5", "#ffadd6"];
+const INK = "#4a1f3d";
+const FONT = 'ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Hiragino Maru Gothic ProN","Nunito",system-ui,sans-serif';
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const flavour = () => FLAVOUR[(S.level - 1) % FLAVOUR.length];
+const img = {};
+
+/* ---------- State ---------- */
+let S;
+const fresh = () => ({ grid: Array(64).fill(null), hand: [], score: 0, level: 1, juice: 0, blenders: 1, combo: 0, dry: 0, over: false });
+let best = 0, bestAtStart = 0;
+const SAVE = "juicy-crate-v1";
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ ...S, best, hand: S.hand.map(p => p && { s: p.shape.id, f: p.fruit }) })); } catch (e) {} }
+function load() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SAVE)); if (!v || v.grid.length !== 64) return false;
+    best = v.best || 0; if (v.over) return false;
+    S = { ...fresh(), ...v, hand: v.hand.map(p => p && { shape: SHAPES[p.s], fruit: p.f, born: 0 }) }; delete S.best; return S.hand.length === 3;
+  } catch (e) { return false; }
+}
+function deal() {
+  const shapes = dealHand(S.grid, S.level), bag = FRUIT.map((_, i) => i).sort(() => Math.random() - .5), t = now();
+  S.hand = shapes.map((shape, i) => ({ shape, fruit: bag[i], born: t + i * 90 })); wake(600);
+}
+function newGame() { S = fresh(); bestAtStart = best; fx.reset(); deal(); save(); hud(); $("over").hidden = $("ask").hidden = true; shownJuice = 0; tint = SKY[flavour()]; bake(); wake(500); }
+
+/* ---------- Layout ---------- */
+const cv = $("cv"), g = cv.getContext("2d");
+let W = 0, H = 0, D = 1, L = {}, back = null, tint = SKY[1];
+function layout() {
+  const cs = getComputedStyle($("safe")), T = parseFloat(cs.paddingTop), R = parseFloat(cs.paddingRight), B = parseFloat(cs.paddingBottom), E = parseFloat(cs.paddingLeft);
+  W = innerWidth; H = innerHeight; D = Math.min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D;
+  const small = Math.min(W, H) < 600, m = small ? 10 : 20, tall = H > W, b = $("btns").style, s = $("score").style;
+  const box = (st, x, y, w, h) => { st.left = x + "px"; st.top = y + "px"; st.width = w + "px"; st.height = h + "px"; };
+  if (tall) {
+    const top = small ? 64 : 104, bs = small ? 46 : 68, trayMin = small ? 112 : 170;
+    const size = Math.floor(Math.min(W - 2 * m, H - T - B - top - trayMin - 4 * m) / 8) * 8;
+    const free = H - T - B - top - size - 3 * m, th = Math.min(free - m, size * .44), gap = Math.max(0, (free - m - th) / 3);
+    const x = (W - size) / 2, y = T + top + 2 * m + gap, w = Math.min(W - 2 * m, size * 1.15), tx = (W - w) / 2;
+    L = { bx: x, by: y, size, cell: size / 8, glass: { x: m + 4, y: T + m, w: top * .74, h: top } };
+    const ty = y + size + m + gap;
+    L.slots = [0, 1, 2].map(i => ({ x: tx + i * w * .28, y: ty, w: w * .28, h: th })); L.blend = { x: tx + w * .84, y: ty, w: w * .16, h: th };
+    const bw = 3 * bs + 16; box(b, W - m - bw, T + m + (top - bs) / 2, bw, bs); $("btns").style.setProperty("--b", bs + "px");
+    box(s, m + top * .74 + 16, T + m, W - bw - top * .74 - 3 * m - 14, top); s.setProperty("--big", (small ? 30 : 52) + "px"); s.setProperty("--small", (small ? 13 : 19) + "px"); $("score").className = "";
+  } else {
+    const side = small ? 130 : 160, size = Math.floor(Math.min(H - T - B - 2 * m, W - E - R - 2 * side - 4 * m) / 8) * 8;
+    const x = E + (W - E - R - size) / 2, y = T + (H - T - B - size) / 2, cw = Math.min(x - E - 2 * m, size * .5), lx = x - m - cw, rx = x + size + m;
+    const bs = small ? 46 : 68, two = cw < 3 * bs + 16, bh = two ? 2 * bs + 8 : bs, sh = small ? 58 : 100;
+    L = { bx: x, by: y, size, cell: size / 8 }; const gh = Math.min(size - sh - bh - 2 * m, cw * 1.35, 300);
+    L.glass = { x: lx + (cw - gh * .74) / 2, y: y + sh + m + (size - sh - bh - 2 * m - gh) / 2, w: gh * .74, h: gh };
+    const u = size / 3.9; L.slots = [0, 1, 2].map(i => ({ x: rx, y: y + i * u, w: cw, h: u })); L.blend = { x: rx, y: y + 3 * u, w: cw, h: size - 3 * u };
+    box(b, lx, y + size - bh, cw, bh); $("btns").style.setProperty("--b", bs + "px");
+    box(s, lx, y, cw, sh); s.setProperty("--big", (small ? 32 : 50) + "px"); s.setProperty("--small", (small ? 13 : 18) + "px"); $("score").className = "mid";
+  }
+  drag = null; bake(); wake(100);
+}
+const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
+/* Background and empty crate never change between moves, so they are drawn once. */
+function bake() {
+  if (!W) return;
+  back = back || document.createElement("canvas"); back.width = W * D; back.height = H * D;
+  const c = back.getContext("2d"); c.scale(D, D); c.fillStyle = tint; c.fillRect(0, 0, W, H);
+  c.fillStyle = "rgba(255,255,255,.22)";                       // sliced-fruit sunburst behind the crate
+  const X = L.bx + L.size / 2, Y = L.by + L.size / 2, far = W + H;
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.beginPath(); c.moveTo(X, Y); c.arc(X, Y, far, a, a + Math.PI / 12); c.fill(); }
+  const p = Math.max(7, L.cell * .13), { bx, by, size, cell } = L;
+  c.fillStyle = "rgba(74,31,61,.22)"; rr(c, bx - p, by - p + 6, size + 2 * p, size + 2 * p, p * 2.6); c.fill();
+  c.fillStyle = "#d98a3d"; rr(c, bx - p, by - p, size + 2 * p, size + 2 * p, p * 2.6); c.fill();
+  c.strokeStyle = "#f4b56a"; c.lineWidth = 2.5; rr(c, bx - p + 2, by - p + 2, size + 2 * p - 4, size + 2 * p - 4, p * 2.4); c.stroke();
+  c.fillStyle = "#123c30"; rr(c, bx - 2, by - 2, size + 4, size + 4, p * 1.5); c.fill();
+  c.fillStyle = "rgba(255,250,240,.5)"; [...L.slots, L.blend].forEach(q => { rr(c, q.x + 4, q.y + 4, q.w - 8, q.h - 8, 22); c.fill(); });
+  for (let i = 0; i < 64; i++) { c.fillStyle = "#1f5646"; rr(c, bx + (i % 8) * cell + 1.5, by + (i >> 3) * cell + 1.5, cell - 3, cell - 3, cell * .2); c.fill(); }
+}
+
+/* ---------- Effects ---------- */
+const now = () => performance.now();
+let raf = 0, awakeTill = 0, shownJuice = 0;
+function wake(ms = 60) { awakeTill = Math.max(awakeTill, now() + ms); if (!raf) { last = now(); raf = requestAnimationFrame(frame); } }
+let last = 0;
+const fx = {
+  squash: [], drops: [], splats: [], waves: [], words: [], pops: new Map(), shake: 0, glassPop: 0, blendPop: 0,
+  reset() { this.squash = []; this.drops = []; this.splats = []; this.waves = []; this.words = []; this.pops.clear(); },
+  busy() { return this.squash.length + this.drops.length + this.splats.length + this.waves.length + this.words.length > 0; },
+  word(text, color, x, y, size, delay = 0, life = 1150, tip = false) { this.words.push({ tip, text, color, x, y, size, t0: now() + delay, life }); wake(delay + life); },
+  /* One fruit bursts: juice sprays out, and some of it flies to the glass. */
+  burst(x, y, color, gain) {
+    const cell = L.cell, n = calm ? 3 : 8;
+    this.splats.push({ x, y, color, t0: now(), blobs: Array.from({ length: 6 }, (_, i) => { const a = i + Math.random(), d = cell * (.15 + Math.random() * .45); return [Math.cos(a) * d, Math.sin(a) * d, cell * (.1 + Math.random() * .2)]; }) });
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = cell * (3 + Math.random() * 7); this.drops.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - cell * 5, r: cell * (.05 + Math.random() * .1), color, t: 0, life: .5 + Math.random() * .45 }); }
+    this.drops.push({ x, y, x0: x, y0: y, r: cell * .16, color, t: 0, life: .55 + Math.random() * .35, home: gain, bend: (Math.random() - .5) * cell * 6 });
+  },
+};
+function squishLines(cleared, lines, at, color) {
+  const t = now();
+  cleared.forEach((f, i) => { const r = i >> 3, c = i & 7, d = Math.hypot(r - at[0], c - at[1]); fx.squash.push({ r, c, f, t0: t + d * 42, gain: 1 }); });
+  lines.rows.forEach(r => fx.waves.push({ row: r, from: at[1], color, t0: t })); lines.cols.forEach(c => fx.waves.push({ col: c, from: at[0], color, t0: t }));
+  if (!calm) fx.shake = Math.min(9, 3 + 2 * lines.count);
+  wake(1600);
+}
+
+/* ---------- Playing ---------- */
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const say = (name, delay = 230) => setTimeout(() => Sound.play("voice_" + name, { duck: true }), delay);
+function addScore(n) { S.score += n; if (S.score > best) best = S.score; hud(); }
+function hud() { $("pts").textContent = S.score.toLocaleString("en"); $("best").textContent = "Best " + best.toLocaleString("en"); }
+
+function place(i, r, c) {
+  const p = S.hand[i]; if (!p || !fits(S.grid, p.shape, r, c)) return false;
+  const res = drop(S.grid, p.shape, r, c, p.fruit), t = now(); S.grid = res.grid; S.hand[i] = null;
+  p.shape.cells.forEach(([y, x]) => fx.pops.set((r + y) * 8 + c + x, t));
+  let gain = p.shape.cells.length; Sound.play("plop");
+  const n = res.lines.count, cx = L.bx + (c + p.shape.w / 2) * L.cell, cy = L.by + (r + p.shape.h / 2) * L.cell;
+  if (n) {
+    S.combo++; S.dry = 0;
+    const pts = Math.round(10 * n * (n + 1) / 2 * (1 + (S.combo - 1) * .5)); gain += pts;
+    squishLines(res.cleared, res.lines, [r + (p.shape.h - 1) / 2, c + (p.shape.w - 1) / 2], JUICE[p.fruit]);
+    Sound.play("squish" + Math.min(5, n + S.combo - 1));
+    let [word, voice] = n >= 4 ? ["Fruit-tastic!", "fruity"] : n === 3 ? ["Super juicy!", "super_juicy"] : n === 2 ? ["Delicious!", "delicious"]
+      : S.combo >= 5 ? ["Fruit-tastic!", "fruity"] : S.combo >= 3 ? ["Juicy!", "juicy"] : pick([["Yummy!", "yummy"], ["Tasty!", "tasty"], ["Juicy!", "juicy"]]);
+    if (S.grid.every(v => v == null)) { word = "Squeaky clean!"; voice = "squeaky"; gain += 100; }
+    const mid = L.by + L.size * Math.min(.72, Math.max(.24, (cy - L.by) / L.size));
+    fx.word(word, JUICE[p.fruit], L.bx + L.size / 2, mid, Math.min(L.size * (n > 1 ? .145 : .12), L.size * 1.55 / word.length), 110, 1250); say(voice);
+    fx.word("+" + gain, "#fff", L.bx + L.size / 2, mid + L.size * .11, L.size * .062, 200, 1150);
+    if (S.combo > 1) fx.word("Juice streak x" + S.combo, "#ffe27a", L.bx + L.size / 2, mid - L.size * .115, L.size * .055, 260, 1100);
+    pour(res.cleared.size);
+  } else if (++S.dry >= 3) S.combo = 0;
+  addScore(gain); wake(700);
+  if (S.hand.every(h => !h)) deal();
+  save(); checkStuck(); return true;
+}
+function blend(r, c) {
+  let n = 0; const t = now(); r = Math.max(0, Math.min(5, r)); c = Math.max(0, Math.min(5, c)); const hit = [];
+  for (let y = r; y < r + 3; y++) for (let x = c; x < c + 3; x++) { const i = y * 8 + x; if (S.grid[i] != null) hit.push(i); }
+  if (!hit.length) return false;
+  hit.forEach((i, k) => { fx.squash.push({ r: i >> 3, c: i & 7, f: S.grid[i], t0: t + 120 + k * 55, gain: 1 }); S.grid[i] = null; });
+  S.blenders--; if (!calm) fx.shake = 7; Sound.play("blender"); n = hit.length;
+  fx.word("Whizz!", "#fff", L.bx + (c + 1.5) * L.cell, L.by + (r + 1.5) * L.cell, L.size * .11, 60, 900);
+  addScore(n); pour(n); wake(1500); save(); checkStuck(); return true;
+}
+function pour(n) {
+  S.juice += n;
+  while (S.juice >= glassSize(S.level)) {
+    S.juice -= glassSize(S.level); S.level++; S.blenders = Math.min(3, S.blenders + 1);
+    setTimeout(() => {
+      fx.glassPop = now(); fx.blendPop = now(); shownJuice = 0; Sound.play("glass_full", { duck: true }); say("smoothie", 700);
+      fx.word("Glass " + (S.level - 1) + " full!", "#fff", L.bx + L.size / 2, L.by + L.size * .42, L.size * .12, 0, 1900);
+      fx.word("+1 blender", "#ffe27a", L.bx + L.size / 2, L.by + L.size * .54, L.size * .07, 250, 1650);
+      const G = L.glass, col = JUICE[FLAVOUR[(S.level - 2) % 7]];
+      for (let i = 0; i < (calm ? 8 : 46); i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, v = L.cell * (6 + Math.random() * 10); fx.drops.push({ x: G.x + G.w / 2, y: G.y + 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: L.cell * (.06 + Math.random() * .11), color: col, t: 0, life: .7 + Math.random() * .6 }); }
+      tint = SKY[flavour()]; bake(); wake(2200);
+    }, 1050);
+  }
+}
+let stuckTimer = 0;
+const stuck = () => S.hand.some(Boolean) && !S.hand.some(p => p && fitsAnywhere(S.grid, p.shape));
+function checkStuck() {
+  clearTimeout(stuckTimer); if (!stuck()) return;
+  stuckTimer = setTimeout(() => {
+    if (!stuck()) return;
+    if (S.blenders > 0) { fx.blendPop = now(); fx.word("Stuck? Drag in the blender!", "#ffe27a", L.bx + L.size / 2, L.by + L.size / 2, L.size * .066, 0, 2600, true); Sound.play("nope"); return; }
+    S.over = true; save(); Sound.play("over"); say("crate_full", 900);
+    $("overPts").textContent = S.score.toLocaleString("en");
+    $("overSub").textContent = (S.score > bestAtStart ? "New best score! " : "Best " + best.toLocaleString("en") + ". ") + (S.level - 1) + (S.level === 2 ? " glass" : " glasses") + " of juice squished.";
+    setTimeout(() => { $("over").hidden = false; }, 700);
+  }, 900);
+}
+
+/* ---------- Dragging ---------- */
+let drag = null;
+const within = (q, x, y) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h;
+function aim() {
+  const d = drag, { cell, bx, by } = L, w = d.shape.w * cell, h = d.shape.h * cell;
+  const room = Math.max(0, Math.min(1, (H - d.py - 6) / (d.lift * 2)));          // less lift near the bottom edge, so the last row is always reachable
+  d.x = d.px - w / 2; d.y = d.py - h - d.lift * (d.touch ? room : 1) + (d.touch ? 0 : h / 2);
+  const fc = (d.x - bx) / cell, fr = (d.y - by) / cell; d.at = null;
+  if (d.blender) { const r = Math.round(fr), c = Math.round(fc); if (r > -2 && r < 7 && c > -2 && c < 7) d.at = [Math.max(0, Math.min(5, r)), Math.max(0, Math.min(5, c))]; return; }
+  let near = .95;
+  for (let r = Math.floor(fr); r <= Math.floor(fr) + 1; r++) for (let c = Math.floor(fc); c <= Math.floor(fc) + 1; c++) {
+    const q = Math.hypot(fr - r, fc - c); if (q < near && fits(S.grid, d.shape, r, c)) { near = q; d.at = [r, c]; }
+  }
+  d.preview = d.at ? drop(S.grid, d.shape, d.at[0], d.at[1], d.fruit) : null;
+}
+cv.addEventListener("pointerdown", e => {
+  if (drag || S.over) return;
+  const touch = e.pointerType !== "mouse", base = { id: e.pointerId, px: e.clientX, py: e.clientY, touch, lift: touch ? Math.max(46, L.cell * .9) : 0, t0: now() };
+  const i = L.slots.findIndex(q => within(q, e.clientX, e.clientY));
+  if (i >= 0 && S.hand[i]) drag = { ...base, i, shape: S.hand[i].shape, fruit: S.hand[i].fruit };
+  else if (S.blenders > 0 && within(L.blend, e.clientX, e.clientY)) drag = { ...base, blender: true, shape: { w: 3, h: 3, cells: [] } };
+  else return;
+  try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  fx.words = fx.words.filter(w => !w.tip); Sound.play("pick"); aim(); wake();
+});
+cv.addEventListener("pointermove", e => { if (drag && e.pointerId === drag.id) { drag.px = e.clientX; drag.py = e.clientY; aim(); wake(); } });
+cv.addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null; wake(400);
+  const ok = d.at && (d.blender ? blend(...d.at) : place(d.i, ...d.at));
+  if (!ok) { if (d.y < L.by + L.size && now() - d.t0 > 160) Sound.play("nope"); if (!d.blender) S.hand[d.i].born = now() - 60; }
+});
+cv.addEventListener("pointercancel", e => { if (drag && e.pointerId === drag.id) { drag = null; wake(); } });
+
+/* ---------- Drawing ---------- */
+const easeOut = t => 1 - Math.pow(1 - t, 3), spring = t => t >= 1 ? 1 : 1 + Math.pow(2, -9 * t) * Math.sin((t * 8 - .75) * 2.1) * 1;
+function fruit(f, x, y, s, sx = 1, sy = 1) { const w = s * sx * .97, h = s * sy * .97; g.drawImage(img[FRUIT[f]], x + (s - w) / 2, y + s - h - s * .015, w, h); }
+function piece(p, x, y, s) { p.shape.cells.forEach(([r, c]) => fruit(p.fruit, x + c * s, y + r * s, s)); }
+function drawGlass(t) {
+  const G = L.glass, pop = Math.max(0, 1 - (t - fx.glassPop) / 700), k = 1 + (fx.glassPop ? Math.sin(pop * 12) * pop * .16 : 0);
+  g.save(); g.translate(G.x + G.w / 2, G.y + G.h); g.scale(k, k); g.translate(-G.w / 2, -G.h);
+  const w = G.w, h = G.h, lip = h * .12, shape = () => { g.beginPath(); g.moveTo(w * .04, lip); g.lineTo(w * .15, h * .93); g.quadraticCurveTo(w * .17, h, w * .27, h); g.lineTo(w * .73, h); g.quadraticCurveTo(w * .83, h, w * .85, h * .93); g.lineTo(w * .96, lip); g.closePath(); };
+  g.strokeStyle = "#e8263c"; g.lineWidth = w * .09; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(w * .42, h * .86); g.lineTo(w * .66, h * .06); g.lineTo(w * .92, h * .045); g.stroke();
+  shape(); g.fillStyle = "rgba(255,255,255,.55)"; g.fill(); g.save(); shape(); g.clip();
+  const full = Math.min(1, shownJuice / glassSize(S.level)), top = h * (.97 - .8 * full), col = JUICE[flavour()];
+  if (full > .001) {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, h);
+    for (let i = 0; i <= 12; i++) g.lineTo(w * i / 12, top + Math.sin(i * .9 + t / 170) * h * .012); g.lineTo(w, h); g.fill();
+    g.fillStyle = "rgba(255,255,255,.4)"; [[.35, .3, .035], [.6, .55, .05], [.45, .8, .03]].forEach(([x, y, r]) => { const yy = top + (h - top) * y; g.beginPath(); g.arc(w * x, yy, w * r, 0, 7); g.fill(); });
+  }
+  g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(w * .17, lip, w * .08, h); g.restore();
+  shape(); g.strokeStyle = "#fff"; g.lineWidth = Math.max(2.5, w * .05); g.stroke();
+  g.fillStyle = INK; g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = w * .1; g.font = `900 ${w * .42}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.strokeText(S.level, w / 2, h * .62); g.fillText(S.level, w / 2, h * .62);
+  g.restore();
+}
+function drawBlender(t) {
+  const q = L.blend, s = Math.min(q.w * .95, q.h * .86), pop = Math.max(0, 1 - (t - fx.blendPop) / 1400), wob = fx.blendPop ? Math.sin(pop * 26) * pop * .16 : 0;
+  g.save(); g.translate(q.x + q.w / 2, q.y + q.h / 2); g.rotate(wob); g.globalAlpha = S.blenders && !(drag && drag.blender && S.blenders === 1) ? 1 : .35; g.drawImage(img.blender, -s / 2, -s / 2, s, s);
+  const r = Math.max(11, s * .17), n = S.blenders - (drag && drag.blender ? 1 : 0); g.fillStyle = "#e8263c"; g.beginPath(); g.arc(s * .33, -s * .34, r, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = "#fff"; g.font = `900 ${r * 1.25}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n, s * .33, -s * .33); g.restore();
+}
+function frame() {
+  const t = now(), dt = Math.min(.04, (t - last) / 1000); last = t;
+  const { bx, by, cell, size } = L; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(back, 0, 0); g.setTransform(D, 0, 0, D, 0, 0);
+  g.save(); if (fx.shake > .3) { g.translate((Math.random() - .5) * fx.shake, (Math.random() - .5) * fx.shake); fx.shake *= Math.pow(.02, dt); } else fx.shake = 0;
+  // fruit in the crate; lines about to be squished glow
+  const glow = drag && drag.preview && drag.preview.lines.count ? drag.preview.cleared : null, pulse = .5 + .5 * Math.sin(t / 110);
+  for (let i = 0; i < 64; i++) {
+    const f = S.grid[i]; if (f == null) continue; const x = bx + (i & 7) * cell, y = by + (i >> 3) * cell; let k = 1;
+    if (fx.pops.has(i)) { const q = (t - fx.pops.get(i)) / 380; if (q >= 1) fx.pops.delete(i); else { k = 1 + Math.sin(q * 9) * (1 - q) * .16; wake(); } }
+    if (glow && glow.has(i)) { fruit(f, x, y, cell, 1 + .05 * pulse, 1 - .07 * pulse); g.fillStyle = `rgba(255,255,255,${.18 + .22 * pulse})`; rr(g, x + 2, y + 2, cell - 4, cell - 4, cell * .24); g.fill(); }
+    else fruit(f, x, y, cell, k, 2 - k);
+  }
+  if (glow) { g.strokeStyle = "#fff"; g.lineWidth = 3; drag.preview.lines.rows.forEach(r => { rr(g, bx + 1, by + r * cell + 1, size - 2, cell - 2, cell * .26); g.stroke(); }); drag.preview.lines.cols.forEach(c => { rr(g, bx + c * cell + 1, by + 1, cell - 2, size - 2, cell * .26); g.stroke(); }); wake(); }
+  if (drag && drag.at) {
+    const [r, c] = drag.at;
+    if (drag.blender) { g.fillStyle = "rgba(255,255,255,.28)"; g.strokeStyle = "#fff"; g.lineWidth = 4; rr(g, bx + c * cell, by + r * cell, 3 * cell, 3 * cell, cell * .4); g.fill(); g.stroke(); }
+    else { g.globalAlpha = .5; piece(drag, bx + c * cell, by + r * cell, cell); g.globalAlpha = 1; }
+  }
+  // juice left on the crate
+  fx.splats = fx.splats.filter(s => { const q = (t - s.t0) / 900; if (q >= 1) return false; g.globalAlpha = .75 * (1 - q * q); g.fillStyle = s.color; s.blobs.forEach(([x, y, r]) => { g.beginPath(); g.ellipse(s.x + x * (1 + q * .3), s.y + y * (1 + q * .3) + q * cell * .18, r, r * (1 + q * .5), 0, 0, 7); g.fill(); }); return true; }); g.globalAlpha = 1;
+  // a gush of juice runs along each squished line
+  fx.waves = fx.waves.filter(w => {
+    const q = (t - w.t0) / 620; if (q >= 1) return false; const k = easeOut(Math.min(1, q * 1.5)), a = w.from + .5, p0 = (a - a * k) * cell, p1 = (a + (8 - a) * k) * cell, th = cell * .92 * Math.sin(Math.PI * Math.min(1, .25 + q * .75)), row = w.row != null, o = (row ? by + w.row * cell : bx + w.col * cell) + (cell - th) / 2;
+    g.globalAlpha = .8 * (1 - q * .6); g.fillStyle = w.color; row ? rr(g, bx + p0, o, p1 - p0, th, th / 2) : rr(g, o, by + p0, th, p1 - p0, th / 2); g.fill();
+    g.fillStyle = "rgba(255,255,255,.55)"; row ? rr(g, bx + p0 + th * .4, o + th * .16, Math.max(0, p1 - p0 - th * .8), th * .15, th * .07) : rr(g, o + th * .16, by + p0 + th * .4, th * .15, Math.max(0, p1 - p0 - th * .8), th * .07); g.fill(); g.globalAlpha = 1; return true;
+  });
+  // fruit being squished: stretch up, flatten, burst
+  fx.squash = fx.squash.filter(s => {
+    const q = (t - s.t0) / 190, x = bx + s.c * cell, y = by + s.r * cell;
+    if (q >= 1) { fx.burst(x + cell / 2, y + cell * .6, JUICE[s.f], s.gain); return false; }
+    const v = Math.max(0, q), sy = v < .35 ? 1 + v * .5 : 1.17 - (v - .35) * 1.45; fruit(s.f, x, y, cell, 1 + (1 - sy) * .55, sy); return true;
+  });
+  g.restore();
+  // hand
+  S.hand.forEach((p, i) => {
+    if (!p || (drag && drag.i === i)) return; const q = L.slots[i], a = Math.max(0, Math.min(1, (t - p.born) / 420)); if (a < 1) wake();
+    const s = Math.min(cell * .66, q.w * .88 / p.shape.w, q.h * .88 / p.shape.h) * (a ? spring(a) : 0); if (s <= 0) return;
+    g.globalAlpha = fitsAnywhere(S.grid, p.shape) ? 1 : .38; piece(p, q.x + (q.w - p.shape.w * s) / 2, q.y + (q.h - p.shape.h * s) / 2, s); g.globalAlpha = 1;
+  });
+  drawGlass(t); drawBlender(t);
+  // flying juice
+  const G = L.glass;
+  fx.drops = fx.drops.filter(d => {
+    d.t += dt; const q = d.t / d.life; if (q >= 1) { if (d.home) { shownJuice = Math.min(shownJuice + d.home, glassSize(S.level)); } return false; }
+    let r = d.r;
+    if (d.home) { const e = q * q * (3 - 2 * q), gx = G.x + G.w / 2, gy = G.y + G.h * .15, mx = (d.x0 + gx) / 2 + d.bend, my = Math.min(d.y0, gy) - cell; d.x = (1 - e) * (1 - e) * d.x0 + 2 * e * (1 - e) * mx + e * e * gx; d.y = (1 - e) * (1 - e) * d.y0 + 2 * e * (1 - e) * my + e * e * gy; }
+    else { d.vy += cell * 26 * dt; d.x += d.vx * dt; d.y += d.vy * dt; r *= 1 - q * .6; }
+    g.fillStyle = d.color; g.beginPath(); g.arc(d.x, d.y, r, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.arc(d.x - r * .3, d.y - r * .3, r * .28, 0, 7); g.fill(); return true;
+  });
+  if (!fx.drops.some(d => d.home) && !fx.squash.length) shownJuice += (S.juice - shownJuice) * Math.min(1, dt * 6);
+  if (Math.abs(shownJuice - S.juice) > .2) wake();
+  // the piece in hand
+  if (drag) {
+    if (drag.blender) g.drawImage(img.blender, drag.x + cell * .4, drag.y + cell * .4, cell * 2.2, cell * 2.2);
+    else { const k = Math.min(1, .66 + (t - drag.t0) / 260), s = cell * k; if (k < 1) wake(); g.save(); g.shadowColor = "rgba(40,10,30,.35)"; g.shadowBlur = 14 * D; g.shadowOffsetY = 9 * D; piece(drag, drag.x + (cell - s) * drag.shape.w / 2, drag.y + (cell - s) * drag.shape.h / 2, s); g.restore(); }
+  }
+  // words
+  fx.words = fx.words.filter(w => {
+    const q = (t - w.t0) / w.life; if (q >= 1) return false; if (q < 0) return true;
+    const k = spring(Math.min(1, q * 2.4)); g.save(); g.globalAlpha = q > .75 ? (1 - q) * 4 : 1; g.translate(w.x, w.y - q * cell * .5); g.rotate(-.05); g.scale(k, k);
+    g.font = `900 ${w.size}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = INK; g.lineWidth = w.size * .3; g.strokeText(w.text, 0, w.size * .05); if (w.color !== "#fff") { g.strokeStyle = "#fff"; g.lineWidth = w.size * .13; g.strokeText(w.text, 0, 0); }
+    g.fillStyle = w.color; g.fillText(w.text, 0, 0); g.restore(); return true;
+  });
+  raf = 0; if (t < awakeTill || fx.busy()) raf = requestAnimationFrame(frame);
+}
+
+/* ---------- Buttons ---------- */
+function toggles() { $("bMusic").classList.toggle("off", !Sound.musicOn()); $("bSfx").classList.toggle("off", !Sound.sfxOn()); }
+$("bMusic").onclick = () => { Sound.setMusic(!Sound.musicOn()); toggles(); };
+$("bSfx").onclick = () => { Sound.setSfx(!Sound.sfxOn()); toggles(); Sound.play("pick"); };
+$("bNew").onclick = () => { Sound.play("pick"); $("ask").hidden = false; };
+$("askNo").onclick = () => { $("ask").hidden = true; };
+$("askYes").onclick = $("again").onclick = () => { Sound.play("pick"); newGame(); };
+["gesturestart", "contextmenu", "dblclick"].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+document.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+addEventListener("resize", layout); addEventListener("orientationchange", () => setTimeout(layout, 250));
+
+/* ---------- Start ---------- */
+$("overRow").innerHTML = FRUIT.slice(0, 5).map(f => `<img src="./fruit/${f}.png" alt="">`).join("");
+Promise.all([...FRUIT, "blender"].map(n => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = "./fruit/" + n + ".png"; img[n] = i; }))).then(() => {
+  const resumed = load(); if (!resumed) { S = fresh(); }
+  bestAtStart = best; tint = SKY[flavour()]; layout(); if (!resumed) deal(); shownJuice = S.juice; hud(); toggles(); wake(700); checkStuck();
+  if (!S.score) fx.word("Fill a line to squish it!", "#ffe27a", L.bx + L.size / 2, L.by + L.size / 2, L.size * .07, 500, 4200, true);
+});
+window.__jc = { get S() { return S; }, get L() { return L; }, place, blend, fx, Sound, newGame, wake };
+if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+</script>
+</body>
+</html>
